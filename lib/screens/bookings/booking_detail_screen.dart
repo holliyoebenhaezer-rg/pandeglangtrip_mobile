@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/booking_model.dart';
 import '../../providers/booking_provider.dart';
 import '../../utils/formatters.dart';
 import '../payment/payment_screen.dart';
 import 'eticket_screen.dart';
+import '../ulasan/ulasan_wisata_page.dart';
 
 class BookingDetailScreen extends StatefulWidget {
   final BookingModel booking;
@@ -25,7 +27,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   }
 
   Future<void> _refresh() async {
-    final fresh = await context.read<BookingProvider>().fetchBookingDetail(_booking.id);
+    final fresh = await context.read<BookingProvider>().fetchBookingDetail(
+      _booking.id,
+    );
     if (mounted) {
       setState(() => _booking = fresh);
     }
@@ -58,11 +62,15 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      final updated = await context.read<BookingProvider>().cancelBooking(_booking.id);
+      final updated = await context.read<BookingProvider>().cancelBooking(
+        _booking.id,
+      );
       if (!mounted) return;
       setState(() => _booking = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pemesanan dibatalkan. Kuota tidak berubah.')),
+        const SnackBar(
+          content: Text('Pemesanan dibatalkan. Kuota tidak berubah.'),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -137,26 +145,83 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('Jenis Layanan: ${_booking.isTour ? "Paket Tur Wisata" : "Tiket Destinasi Harian"}'),
+                    Text(
+                      'Jenis Layanan: ${_booking.isTour ? "Paket Tur Wisata" : "Tiket Destinasi Harian"}',
+                    ),
                     Text('Jadwal: ${_booking.schedule?.label ?? "-"}'),
-                    Text('Jumlah: ${_booking.quantity} ${_booking.isTour ? "peserta" : "tiket"}'),
+                    Text(
+                      'Jumlah: ${_booking.quantity} ${_booking.isTour ? "peserta" : "tiket"}',
+                    ),
                     if (_booking.hasDiscount) ...[
-                      Text('Subtotal: ${AppFormatters.rupiah(_booking.subtotalPrice)}'),
-                      Text('Potongan Kupon (${_booking.coupon?.code ?? "-"}): -${AppFormatters.rupiah(_booking.discountAmount)}'),
+                      Text(
+                        'Subtotal: ${AppFormatters.rupiah(_booking.subtotalPrice)}',
+                      ),
+                      Text(
+                        'Potongan Kupon (${_booking.coupon?.code ?? "-"}): -${AppFormatters.rupiah(_booking.discountAmount)}',
+                      ),
                     ],
-                    Text('Total Tagihan: ${AppFormatters.rupiah(_booking.totalPrice)}'),
+                    Text(
+                      'Total Tagihan: ${AppFormatters.rupiah(_booking.totalPrice)}',
+                    ),
                     if (_booking.payment != null) ...[
                       const Divider(height: 20),
-                      Text('Metode Pembayaran: ${_booking.payment!.paymentMethod}'),
+                      Text(
+                        'Metode Pembayaran: ${_booking.payment!.paymentMethod}',
+                      ),
                       Text('Status Pembayaran: ${_booking.payment!.status}'),
                       if (_booking.payment!.paidAt != null)
-                        Text('Waktu Lunas: ${AppFormatters.formatDateTime(_booking.payment!.paidAt)}'),
+                        Text(
+                          'Waktu Lunas: ${AppFormatters.formatDateTime(_booking.payment!.paidAt)}',
+                        ),
                     ],
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 18),
+            
+            if (_booking.bookableType == 'destination') ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Ulasan Wisata',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Lihat kelayakan, kelola ulasan, percakapan, '
+                        'dan histori pengalaman wisata Anda.',
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    UlasanWisataPage(idPemesanan: _booking.id),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.rate_review_outlined),
+                          label: const Text('Kelola Ulasan Wisata'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
+
             if (_booking.isPending) ...[
               FilledButton.icon(
                 onPressed: submitting

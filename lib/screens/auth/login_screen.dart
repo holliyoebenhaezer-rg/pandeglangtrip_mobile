@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/brand_widgets.dart';
 import 'register_screen.dart';
+import 'package:pandeglangtrip_mobile/screens/auth/registrasi_pengelola_page.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -35,7 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(auth.error ?? 'Login gagal. Periksa email dan kata sandi.'),
+          content: Text(
+            auth.error ?? 'Login gagal. Periksa email dan kata sandi.',
+          ),
           backgroundColor: Colors.red.shade700,
         ),
       );
@@ -62,9 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: ctrl,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Base URL API',
-              ),
+              decoration: const InputDecoration(labelText: 'Base URL API'),
             ),
           ],
         ),
@@ -85,7 +87,9 @@ class _LoginScreenState extends State<LoginScreen> {
       await auth.updateServerUrl(updated);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Base URL diperbarui: ${auth.currentBaseUrl}')),
+          SnackBar(
+            content: Text('Base URL diperbarui: ${auth.currentBaseUrl}'),
+          ),
         );
       }
     }
@@ -198,7 +202,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text('Masuk', style: TextStyle(fontSize: 16)),
+                              : const Text(
+                                  'Masuk',
+                                  style: TextStyle(fontSize: 16),
+                                ),
                         ),
                         const SizedBox(height: 14),
                         OutlinedButton(
@@ -215,6 +222,25 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           child: const Text('Daftar wisatawan'),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Tombol untuk membuka registrasi pengelola.
+                        OutlinedButton(
+                          onPressed: auth.loading
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const RegistrasiPengelolaPage(),
+                                    ),
+                                  );
+                                },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Daftar sebagai pengelola'),
                         ),
                         const SizedBox(height: 14),
                         InkWell(

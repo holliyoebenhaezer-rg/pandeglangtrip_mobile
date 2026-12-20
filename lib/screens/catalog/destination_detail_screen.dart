@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/destination_model.dart';
 import '../../providers/booking_provider.dart';
 import '../../providers/catalog_provider.dart';
@@ -8,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/coupon_checkout_card.dart';
 import '../payment/payment_screen.dart';
+import '../ulasan/ulasan_publik_page.dart';
 
 class DestinationDetailScreen extends StatefulWidget {
   final int destinationId;
@@ -27,18 +29,23 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _future = context
-        .read<CatalogProvider>()
-        .fetchDestinationDetail(widget.destinationId);
+    _future = context.read<CatalogProvider>().fetchDestinationDetail(
+      widget.destinationId,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CouponProvider>().fetchMyCoupon();
     });
   }
 
-  Future<void> _submitBooking(DestinationModel dest, int? appliedCouponId) async {
+  Future<void> _submitBooking(
+    DestinationModel dest,
+    int? appliedCouponId,
+  ) async {
     if (_selectedScheduleId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih tanggal jadwal kunjungan terlebih dahulu.')),
+        const SnackBar(
+          content: Text('Pilih tanggal jadwal kunjungan terlebih dahulu.'),
+        ),
       );
       return;
     }
@@ -53,9 +60,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => PaymentScreen(booking: booking),
-        ),
+        MaterialPageRoute(builder: (_) => PaymentScreen(booking: booking)),
       );
     } catch (e) {
       if (!mounted) return;
@@ -85,7 +90,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(snapshot.error?.toString() ?? 'Gagal memuat detail.'),
+                child: Text(
+                  snapshot.error?.toString() ?? 'Gagal memuat detail.',
+                ),
               ),
             );
           }
@@ -100,16 +107,25 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               .firstOrNull;
           final maxQty = selectedSchedule?.remainingQuota ?? 1;
           final double subtotal = dest.price * _quantity;
-          final claimedCoupon = context.watch<CouponProvider>().activeClaimedCoupon;
-          final couponEligible = claimedCoupon != null &&
+          final claimedCoupon = context
+              .watch<CouponProvider>()
+              .activeClaimedCoupon;
+          final couponEligible =
+              claimedCoupon != null &&
               claimedCoupon
-                  .checkEligibility(productType: 'destination', subtotal: subtotal)
+                  .checkEligibility(
+                    productType: 'destination',
+                    subtotal: subtotal,
+                  )
                   .eligible;
           final bool applyCoupon = _useCoupon && couponEligible;
-          final double discountAmount =
-              applyCoupon ? claimedCoupon.calculateDiscount(subtotal) : 0.0;
-          final double finalTotal =
-              (subtotal - discountAmount).clamp(0.0, double.infinity);
+          final double discountAmount = applyCoupon
+              ? claimedCoupon.calculateDiscount(subtotal)
+              : 0.0;
+          final double finalTotal = (subtotal - discountAmount).clamp(
+            0.0,
+            double.infinity,
+          );
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -156,7 +172,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${dest.location}${dest.ownerBusiness != null ? " · ${dest.ownerBusiness}" : ""}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey.shade700,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(dest.description),
@@ -164,7 +182,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                   const SizedBox(height: 10),
                   Text(
                     'Fasilitas / Fitur:',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(dest.features!),
@@ -172,7 +192,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                 const Divider(height: 28),
                 Text(
                   'Pilih Jadwal Kunjungan (destination_ticket_schedules)',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 if (schedules.isEmpty)
@@ -195,8 +217,12 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       children: schedules.map((sch) {
                         return RadioListTile<int>(
                           value: sch.id,
-                          title: Text('${AppFormatters.formatDate(sch.visitDate)} (${sch.label})'),
-                          subtitle: Text('Sisa kuota: ${sch.remainingQuota} dari ${sch.quota}'),
+                          title: Text(
+                            '${AppFormatters.formatDate(sch.visitDate)} (${sch.label})',
+                          ),
+                          subtitle: Text(
+                            'Sisa kuota: ${sch.remainingQuota} dari ${sch.quota}',
+                          ),
                         );
                       }).toList(),
                     ),
@@ -290,9 +316,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                       onPressed: submitting
                           ? null
                           : () => _submitBooking(
-                                dest,
-                                applyCoupon ? claimedCoupon.id : null,
-                              ),
+                              dest,
+                              applyCoupon ? claimedCoupon.id : null,
+                            ),
                       icon: const Icon(Icons.confirmation_num_outlined),
                       label: Text(
                         submitting
@@ -305,11 +331,34 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 20),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => UlasanPublikPage(
+                            idDestinasi: widget.destinationId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.reviews_outlined),
+                    label: const Text('Lihat Semua Ulasan Wisatawan'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
                 if (dest.reviews.isNotEmpty) ...[
                   const Divider(height: 32),
                   Text(
                     'Ulasan Wisatawan',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   ...dest.reviews.map(

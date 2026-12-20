@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 
@@ -47,17 +48,24 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await api.postJson('/auth/login', data: {
-        'email': email.trim(),
-        'password': password,
-      });
+      final res = await api.postJson(
+        '/auth/login',
+        data: {'email': email.trim(), 'password': password},
+      );
 
       final token = (res['token'] ?? '').toString();
       final userJson = Map<String, dynamic>.from(res['user'] as Map);
       final parsedUser = UserModel.fromJson(userJson);
 
-      if (!parsedUser.isWisatawan) {
-        _error = 'Aplikasi ini khusus untuk akun wisatawan.';
+      if (!parsedUser.isWisatawan && !parsedUser.isPengelola) {
+        _error = 'Akun tidak memiliki hak akses ke aplikasi.';
+        _loading = false;
+        notifyListeners();
+        return false;
+      }
+
+      if (token.isEmpty) {
+        _error = 'Token autentikasi tidak tersedia.';
         _loading = false;
         notifyListeners();
         return false;
@@ -89,14 +97,17 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await api.postJson('/auth/register', data: {
-        'name': name.trim(),
-        'email': email.trim(),
-        'password': password,
-        'password_confirmation': passwordConfirmation,
-        'phone': phone.trim(),
-        'address': address.trim(),
-      });
+      final res = await api.postJson(
+        '/auth/register',
+        data: {
+          'name': name.trim(),
+          'email': email.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+          'phone': phone.trim(),
+          'address': address.trim(),
+        },
+      );
 
       final token = (res['token'] ?? '').toString();
       final userJson = Map<String, dynamic>.from(res['user'] as Map);

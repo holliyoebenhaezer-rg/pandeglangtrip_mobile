@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../config/api_config.dart';
 
 class ApiException implements Exception {
@@ -36,9 +37,9 @@ class ApiService {
   }
 
   ApiService({FlutterSecureStorage? storage, bool enableSecureStorage = true})
-      : _storage = enableSecureStorage
-            ? (storage ?? const FlutterSecureStorage())
-            : null {
+    : _storage = enableSecureStorage
+          ? (storage ?? const FlutterSecureStorage())
+          : null {
     _dio = Dio(
       BaseOptions(
         baseUrl: _currentBaseUrl,
@@ -156,6 +157,18 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> putJson(
+    String path, {
+    Map<String, dynamic>? data,
+  }) async {
+    try {
+      final response = await _dio.put<dynamic>(path, data: data);
+      return _asMap(response.data);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
   Future<Map<String, dynamic>> postJson(
     String path, {
     Map<String, dynamic>? data,
@@ -181,6 +194,99 @@ class ApiService {
         ),
       );
       return Uint8List.fromList(response.data ?? <int>[]);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  // Mengambil media gambar melalui API terautentikasi.
+  Future<Uint8List> getImageBytes(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Accept': 'image/*'},
+        ),
+      );
+
+      final bytes = response.data;
+
+      if (bytes == null || bytes.isEmpty) {
+        throw const ApiException('Data gambar tidak tersedia.');
+      }
+
+      return Uint8List.fromList(bytes);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  // Mengirim formulir beserta file melalui REST API.
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required FormData data,
+  }) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: data,
+        options: Options(contentType: 'multipart/form-data'),
+      );
+
+      return _asMap(response.data);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteJson(
+    String path, {
+    Map<String, dynamic>? data,
+  }) async {
+    try {
+      final response = await _dio.delete<dynamic>(path, data: data);
+
+      return _asMap(response.data);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  Future<({Uint8List bytes, String mimeType})> getVideoBytes(
+    String path,
+  ) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Accept': 'application/json, video/mp4, video/webm'},
+        ),
+      );
+
+      final bytes = response.data;
+
+      if (bytes == null || bytes.isEmpty) {
+        throw const ApiException('Data video tidak tersedia.');
+      }
+
+      if (bytes.length > 20 * 1024 * 1024) {
+        throw const ApiException('Ukuran video melebihi 20 MB.');
+      }
+
+      final mimeType = response.headers
+          .value('content-type')
+          ?.split(';')
+          .first
+          .trim()
+          .toLowerCase();
+
+      if (mimeType != 'video/mp4' && mimeType != 'video/webm') {
+        throw const ApiException('Format video dari server tidak didukung.');
+      }
+
+      return (bytes: Uint8List.fromList(bytes), mimeType: mimeType!);
     } on DioException catch (e) {
       throw _toApiException(e);
     }

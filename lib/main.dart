@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'providers/auth_provider.dart';
 import 'providers/booking_provider.dart';
 import 'providers/catalog_provider.dart';
 import 'providers/coupon_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/main_shell_screen.dart';
+import 'package:pandeglangtrip_mobile/screens/pengelola/dashboard_pengelola_page.dart';
 import 'services/api_service.dart';
 import 'theme/app_theme.dart';
 
@@ -27,15 +29,9 @@ class PandeglangTripApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(apiService)..bootstrap(),
         ),
-        ChangeNotifierProvider(
-          create: (_) => CatalogProvider(apiService),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => BookingProvider(apiService),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => CouponProvider(apiService),
-        ),
+        ChangeNotifierProvider(create: (_) => CatalogProvider(apiService)),
+        ChangeNotifierProvider(create: (_) => BookingProvider(apiService)),
+        ChangeNotifierProvider(create: (_) => CouponProvider(apiService)),
       ],
       child: MaterialApp(
         title: 'PandeglangTrip · Perjalanan yang berkesan',
@@ -54,12 +50,29 @@ class _AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     if (!auth.initialized) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return auth.isAuthenticated
-        ? const MainShellScreen()
-        : const LoginScreen();
+    final user = auth.user;
+
+    if (user == null) {
+      return const LoginScreen();
+    }
+
+    if (user.isPengelola) {
+      return const DashboardPengelolaPage();
+    }
+
+    if (user.isWisatawan) {
+      return const MainShellScreen();
+    }
+
+    return Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () => auth.logout(),
+          child: const Text('Akun tidak didukung. Keluar'),
+        ),
+      ),
+    );
   }
 }
