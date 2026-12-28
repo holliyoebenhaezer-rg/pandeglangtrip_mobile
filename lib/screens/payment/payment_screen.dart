@@ -30,7 +30,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String _methodLabel(String method) {
     switch (method) {
       case 'QRIS':
-        return 'QRIS (Scan Kode Simulasi)';
+        return 'QRIS';
       case 'DANA':
         return 'Dompet Digital DANA';
       case 'OVO':
@@ -39,6 +39,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
         return 'Dompet Digital GoPay';
       case 'TRANSFER_BANK':
         return 'Transfer Bank Virtual Account';
+      default:
+        return method;
+    }
+  }
+
+  String _methodSubtitle(String method) {
+    switch (method) {
+      case 'QRIS':
+        return 'Scan QR dari e-wallet atau mobile banking';
+      case 'DANA':
+        return 'Bayar instan via DANA';
+      case 'OVO':
+        return 'Bayar instan via OVO';
+      case 'GOPAY':
+        return 'Bayar instan via GoPay';
+      case 'TRANSFER_BANK':
+        return 'Transfer via Virtual Account bank';
       default:
         return method;
     }
@@ -57,7 +74,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.accent,
-          content: Text('Simulasi pembayaran berhasil! Status kini PAID & kuota terkunci.'),
+          content: Text('Pembayaran berhasil! E-Ticket Anda sudah siap.'),
         ),
       );
       Navigator.of(context).pushReplacement(
@@ -82,7 +99,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final b = widget.booking;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Simulasi Pembayaran Digital')),
+      appBar: AppBar(title: const Text('Pembayaran')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -181,7 +198,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Kupon ${b.coupon?.code ?? ""} mewajibkan pembayaran melalui kanal $_requiredMethod.',
+                        'Kupon ${b.coupon?.code ?? ""} berlaku untuk pembayaran via ${_requiredMethod!.replaceAll('_', ' ')}.',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -226,7 +243,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             _methodLabel(method),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text('Kode kanal: $method'),
+                          subtitle: Text(_methodSubtitle(method)),
                         ),
                       ),
                     ),

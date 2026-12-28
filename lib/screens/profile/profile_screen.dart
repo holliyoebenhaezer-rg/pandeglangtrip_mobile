@@ -7,44 +7,6 @@ import '../../widgets/brand_widgets.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _editNgrokUrl(BuildContext context) async {
-    final auth = context.read<AuthProvider>();
-    final ctrl = TextEditingController(text: auth.currentBaseUrl);
-
-    final updated = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ubah URL Server Ngrok'),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'Base URL API (HTTPS Ngrok)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-
-    if (updated != null && updated.trim().isNotEmpty && context.mounted) {
-      await auth.updateServerUrl(updated);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('URL API diperbarui: ${auth.currentBaseUrl}')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -74,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  '${user?.email ?? "-"}\nRole: ${user?.role ?? "wisatawan"}',
+                  '${user?.email ?? "-"}\nWisatawan',
                   style: const TextStyle(color: AppColors.secondaryText),
                 ),
                 isThreeLine: true,
@@ -94,14 +56,6 @@ class ProfileScreen extends StatelessWidget {
                     leading: const Icon(Icons.home_outlined, color: AppColors.accent),
                     title: const Text('Alamat'),
                     subtitle: Text(user?.address?.isNotEmpty == true ? user!.address! : '-'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.dns_outlined, color: AppColors.accent),
-                    title: const Text('Endpoint Ngrok API'),
-                    subtitle: Text(auth.currentBaseUrl),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () => _editNgrokUrl(context),
                   ),
                 ],
               ),

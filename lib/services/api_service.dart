@@ -225,7 +225,7 @@ class ApiService {
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.connectionError) {
       return ApiException(
-        'Tidak dapat terhubung ke server ($currentBaseUrl). Pastikan Laravel & Ngrok aktif.',
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda dan coba lagi.',
         statusCode: status,
       );
     }

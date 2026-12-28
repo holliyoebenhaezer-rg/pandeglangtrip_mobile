@@ -97,7 +97,7 @@ class _ETicketScreenState extends State<ETicketScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text(
-                            'STATUS TIKET: TERBAYAR (PAID)',
+                            'TIKET AKTIF · LUNAS',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -129,7 +129,7 @@ class _ETicketScreenState extends State<ETicketScreen> {
                         ),
                         _TicketRow(
                           label: 'Metode Bayar',
-                          value: '${b.payment?.paymentMethod ?? "-"} (Simulasi Internal)',
+                          value: (b.payment?.paymentMethod ?? '-').replaceAll('_', ' '),
                         ),
                         _TicketRow(
                           label: 'Waktu Lunas',

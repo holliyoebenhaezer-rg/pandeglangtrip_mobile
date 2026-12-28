@@ -49,13 +49,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final updated = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Konfigurasi Server Ngrok (API)'),
+        title: const Text('Pengaturan Server'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Masukkan URL HTTPS Ngrok yang mengarah ke Laravel port 8000 (contoh: https://xxxx.ngrok-free.app/api).',
+              'Masukkan URL API server PandeglangTrip yang aktif.',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: const BrandTitle(),
         actions: [
           IconButton(
-            tooltip: 'Pengaturan Server Ngrok',
+            tooltip: 'Pengaturan Server',
             onPressed: _showServerConfigDialog,
             icon: const Icon(Icons.dns_outlined, color: AppColors.muted),
           ),
@@ -215,22 +215,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           child: const Text('Daftar wisatawan'),
-                        ),
-                        const SizedBox(height: 14),
-                        InkWell(
-                          onTap: _showServerConfigDialog,
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Text(
-                              'Server API: ${auth.currentBaseUrl}',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ),
                         ),
                       ],
                     ),

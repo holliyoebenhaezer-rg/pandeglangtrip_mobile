@@ -138,7 +138,7 @@ class CouponCheckoutCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'Syarat pembayaran: Wajib menggunakan kanal ${claimed.paymentMethod}.',
+                    'Berlaku khusus pembayaran via ${claimed.paymentMethod!.replaceAll('_', ' ')}.',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: AppColors.secondaryText,

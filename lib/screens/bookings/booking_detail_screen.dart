@@ -37,9 +37,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Batalkan Pemesanan PENDING?'),
+        title: const Text('Batalkan Pesanan?'),
         content: const Text(
-          'Status pemesanan akan diubah menjadi CANCELLED tanpa mengubah kuota jadwal dan tanpa proses refund.',
+          'Pesanan yang dibatalkan tidak dapat dikembalikan.',
         ),
         actions: [
           TextButton(
@@ -170,7 +170,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                         if (mounted) await _refresh();
                       },
                 icon: const Icon(Icons.payments_outlined),
-                label: const Text('Lanjutkan Simulasi Pembayaran'),
+                label: const Text('Bayar Sekarang'),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -183,7 +183,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 onPressed: submitting ? null : _confirmCancel,
                 icon: const Icon(Icons.cancel_outlined, color: Colors.red),
                 label: const Text(
-                  'Batalkan Pesanan (PENDING)',
+                  'Batalkan Pesanan',
                   style: TextStyle(color: Colors.red),
                 ),
                 style: OutlinedButton.styleFrom(

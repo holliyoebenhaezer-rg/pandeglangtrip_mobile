@@ -158,7 +158,7 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Rekomendasi Content-Based Filtering',
+                                  'Rekomendasi untuk Anda',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,
@@ -168,8 +168,8 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   catalog.hasPreferences
-                                      ? 'Kata kunci diproses dengan stemming, lalu diurutkan memakai TF-IDF & Cosine Similarity.'
-                                      : 'Masukkan kata kunci atau pilih minat untuk memeringkat kecocokan destinasi.',
+                                      ? 'Destinasi diurutkan sesuai kata kunci dan minat yang Anda pilih.'
+                                      : 'Masukkan kata kunci atau pilih minat untuk menemukan destinasi yang paling sesuai.',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.secondaryText,

@@ -7,6 +7,7 @@ import '../../providers/coupon_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/coupon_checkout_card.dart';
+import '../../widgets/detail_sections.dart';
 import '../payment/payment_screen.dart';
 
 class DestinationDetailScreen extends StatefulWidget {
@@ -33,6 +34,27 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CouponProvider>().fetchMyCoupon();
     });
+  }
+
+  List<String> _parseFeatureTokens(String raw) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final part in raw.split(RegExp(r'[\s,;|]+'))) {
+      final cleaned = part.trim();
+      if (cleaned.isEmpty) continue;
+      final lower = cleaned.toLowerCase();
+      if (seen.add(lower)) {
+        result.add(cleaned[0].toUpperCase() + cleaned.substring(1));
+      }
+    }
+    return result;
+  }
+
+  String _formatHours(DestinationScheduleModel sch) {
+    final open = sch.openTime.length >= 5 ? sch.openTime.substring(0, 5) : sch.openTime;
+    final close = sch.closeTime.length >= 5 ? sch.closeTime.substring(0, 5) : sch.closeTime;
+    if (open.isNotEmpty && close.isNotEmpty) return '$open – $close WIB';
+    return sch.label;
   }
 
   Future<void> _submitBooking(DestinationModel dest, int? appliedCouponId) async {
@@ -71,7 +93,6 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final submitting = context.watch<BookingProvider>().submitting;
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Tiket Destinasi')),
@@ -110,218 +131,214 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               applyCoupon ? claimedCoupon.calculateDiscount(subtotal) : 0.0;
           final double finalTotal =
               (subtotal - discountAmount).clamp(0.0, double.infinity);
+          final featureTokens = (dest.features != null && dest.features!.trim().isNotEmpty)
+              ? _parseFeatureTokens(dest.features!)
+              : const <String>[];
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (dest.imageUrl != null && dest.imageUrl!.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        dest.imageUrl!,
-                        fit: BoxFit.cover,
-                        headers: const {'ngrok-skip-browser-warning': 'true'},
-                        errorBuilder: (_, _, _) => Container(
-                          color: Colors.blueGrey.shade100,
-                          child: const Icon(Icons.landscape_rounded, size: 48),
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                Row(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Chip(label: Text(dest.category)),
-                    const Spacer(),
-                    Text(
-                      AppFormatters.rupiah(dest.price),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  dest.name,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${dest.location}${dest.ownerBusiness != null ? " · ${dest.ownerBusiness}" : ""}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 12),
-                Text(dest.description),
-                if (dest.features != null && dest.features!.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Fasilitas / Fitur:',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(dest.features!),
-                ],
-                const Divider(height: 28),
-                Text(
-                  'Pilih Jadwal Kunjungan (destination_ticket_schedules)',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                if (schedules.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text('Belum ada jadwal tersedia saat ini.'),
-                    ),
-                  )
-                else ...[
-                  RadioGroup<int>(
-                    groupValue: _selectedScheduleId,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedScheduleId = val;
-                        _quantity = 1;
-                      });
-                    },
-                    child: Column(
-                      children: schedules.map((sch) {
-                        return RadioListTile<int>(
-                          value: sch.id,
-                          title: Text('${AppFormatters.formatDate(sch.visitDate)} (${sch.label})'),
-                          subtitle: Text('Sisa kuota: ${sch.remainingQuota} dari ${sch.quota}'),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Text(
-                        'Jumlah Tiket:',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const Spacer(),
-                      IconButton.outlined(
-                        onPressed: _quantity > 1
-                            ? () => setState(() => _quantity--)
-                            : null,
-                        icon: const Icon(Icons.remove),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text(
-                          '$_quantity',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      IconButton.outlined(
-                        onPressed: _quantity < maxQty
-                            ? () => setState(() => _quantity++)
-                            : null,
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  CouponCheckoutCard(
-                    productType: 'destination',
-                    subtotal: subtotal,
-                    useCoupon: _useCoupon,
-                    onChanged: (val) => setState(() => _useCoupon = val),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal Tagihan:'),
-                      Text(AppFormatters.rupiah(subtotal)),
-                    ],
-                  ),
-                  if (discountAmount > 0) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Potongan Kupon (${claimedCoupon!.code}):',
-                          style: const TextStyle(color: AppColors.accent),
-                        ),
-                        Text(
-                          '-${AppFormatters.rupiah(discountAmount)}',
-                          style: const TextStyle(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    DetailHeroHeaderCard(
+                      imageUrl: dest.imageUrl,
+                      fallbackIcon: Icons.landscape_rounded,
+                      badgeLabel: dest.category,
+                      rating: dest.reviewsAvgRating,
+                      title: dest.name,
+                      metaItems: [
+                        (Icons.location_on_outlined, dest.location),
+                        if (dest.ownerBusiness != null)
+                          (Icons.storefront_outlined, dest.ownerBusiness!),
                       ],
+                      priceLabel: 'Harga Tiket',
+                      price: dest.price,
+                      unitLabel: '/ orang',
                     ),
-                  ],
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total Tagihan Akhir:',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                    const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DetailSectionHeader(
+                              icon: Icons.info_outline_rounded,
+                              title: 'Tentang Destinasi',
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              dest.description,
+                              style: const TextStyle(
+                                height: 1.55,
+                                color: AppColors.ink,
+                                fontSize: 14,
+                              ),
+                            ),
+                            if (featureTokens.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Fasilitas & Aktivitas',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: featureTokens
+                                    .map(
+                                      (token) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.mintSoft,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: Text(
+                                          token,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      Text(
-                        AppFormatters.rupiah(finalTotal),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                    ),
+                    const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DetailSectionHeader(
+                              icon: Icons.calendar_month_outlined,
+                              title: 'Pilih Jadwal Kunjungan',
+                            ),
+                            const SizedBox(height: 12),
+                            if (schedules.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.pageBg,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'Belum ada jadwal tersedia saat ini.',
+                                  style: TextStyle(color: AppColors.secondaryText),
+                                ),
+                              )
+                            else
+                              Column(
+                                children: schedules.map((sch) {
+                                  final selected = sch.id == _selectedScheduleId;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: DetailScheduleOptionCard(
+                                      selected: selected,
+                                      title: AppFormatters.formatDate(sch.visitDate),
+                                      subtitle: _formatHours(sch),
+                                      remainingQuota: sch.remainingQuota,
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedScheduleId = sch.id;
+                                          _quantity = 1;
+                                        });
+                                      },
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (schedules.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const DetailSectionHeader(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'Ringkasan Pemesanan',
+                              ),
+                              const SizedBox(height: 14),
+                              DetailQuantityStepperRow(
+                                label: 'Jumlah Tiket',
+                                quantity: _quantity,
+                                maxQuantity: maxQty,
+                                onDecrement: _quantity > 1
+                                    ? () => setState(() => _quantity--)
+                                    : null,
+                                onIncrement: _quantity < maxQty
+                                    ? () => setState(() => _quantity++)
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              CouponCheckoutCard(
+                                productType: 'destination',
+                                subtotal: subtotal,
+                                useCoupon: _useCoupon,
+                                onChanged: (val) => setState(() => _useCoupon = val),
+                              ),
+                              const SizedBox(height: 14),
+                              DetailPriceBreakdown(
+                                subtotal: subtotal,
+                                couponCode: applyCoupon ? claimedCoupon.code : null,
+                                discountAmount: discountAmount,
+                                finalTotal: finalTotal,
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: submitting
+                                    ? null
+                                    : () => _submitBooking(
+                                          dest,
+                                          applyCoupon ? claimedCoupon.id : null,
+                                        ),
+                                icon: const Icon(Icons.confirmation_num_outlined),
+                                label: Text(
+                                  submitting ? 'Membuat Pesanan...' : 'Pesan Tiket',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 15),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: submitting
-                          ? null
-                          : () => _submitBooking(
-                                dest,
-                                applyCoupon ? claimedCoupon.id : null,
-                              ),
-                      icon: const Icon(Icons.confirmation_num_outlined),
-                      label: Text(
-                        submitting
-                            ? 'Membuat Pesanan...'
-                            : 'Pesan Tiket (Status Awal PENDING)',
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                  ),
-                ],
-                if (dest.reviews.isNotEmpty) ...[
-                  const Divider(height: 32),
-                  Text(
-                    'Ulasan Wisatawan',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  ...dest.reviews.map(
-                    (rev) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(child: Text('${rev.rating}')),
-                      title: Text(rev.userName),
-                      subtitle: Text(rev.comment ?? '-'),
-                    ),
-                  ),
-                ],
-              ],
+                    if (dest.reviews.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      DetailReviewsCard(reviews: dest.reviews),
+                    ],
+                  ],
+                ),
+              ),
             ),
           );
         },

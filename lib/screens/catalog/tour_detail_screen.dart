@@ -7,6 +7,7 @@ import '../../providers/coupon_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/coupon_checkout_card.dart';
+import '../../widgets/detail_sections.dart';
 import '../payment/payment_screen.dart';
 
 class TourDetailScreen extends StatefulWidget {
@@ -30,6 +31,21 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CouponProvider>().fetchMyCoupon();
     });
+  }
+
+  String _formatDateRange(TourScheduleModel sch) {
+    final start = AppFormatters.formatDate(sch.startDate);
+    if (sch.endDate != null && sch.endDate!.isNotEmpty && sch.endDate != sch.startDate) {
+      return '$start – ${AppFormatters.formatDate(sch.endDate)}';
+    }
+    return start;
+  }
+
+  String _formatDepartureTime(TourScheduleModel sch) {
+    if (sch.departureTime.length >= 5) {
+      return 'Berangkat pukul ${sch.departureTime.substring(0, 5)} WIB';
+    }
+    return sch.label;
   }
 
   Future<void> _submitBooking(TourModel tour, int? appliedCouponId) async {
@@ -68,7 +84,6 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final submitting = context.watch<BookingProvider>().submitting;
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Paket Tur')),
@@ -109,201 +124,210 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
               (subtotal - discountAmount).clamp(0.0, double.infinity);
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (tour.imageUrl != null && tour.imageUrl!.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        tour.imageUrl!,
-                        fit: BoxFit.cover,
-                        headers: const {'ngrok-skip-browser-warning': 'true'},
-                        errorBuilder: (_, _, _) => Container(
-                          color: Colors.teal.shade50,
-                          child: const Icon(Icons.map_rounded, size: 48),
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                Row(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Chip(label: Text(tour.duration)),
-                    const Spacer(),
-                    Text(
-                      AppFormatters.rupiah(tour.price),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tour.name,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Pemandu: ${tour.guideName}${tour.ownerBusiness != null ? " · ${tour.ownerBusiness}" : ""}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 12),
-                Text(tour.description),
-                const SizedBox(height: 12),
-                Text(
-                  'Rencana Perjalanan (Itinerary):',
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(tour.itinerary),
-                const Divider(height: 28),
-                Text(
-                  'Pilih Jadwal Keberangkatan (tour_schedules)',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                if (schedules.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text('Belum ada jadwal tur tersedia.'),
-                    ),
-                  )
-                else ...[
-                  RadioGroup<int>(
-                    groupValue: _selectedScheduleId,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedScheduleId = val;
-                        _quantity = 1;
-                      });
-                    },
-                    child: Column(
-                      children: schedules.map((sch) {
-                        final dateRange = sch.endDate != null
-                            ? '${AppFormatters.formatDate(sch.startDate)} – ${AppFormatters.formatDate(sch.endDate)}'
-                            : AppFormatters.formatDate(sch.startDate);
-                        return RadioListTile<int>(
-                          value: sch.id,
-                          title: Text('$dateRange (${sch.label})'),
-                          subtitle: Text('Sisa kuota: ${sch.remainingQuota} dari ${sch.quota}'),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Text(
-                        'Jumlah Peserta:',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const Spacer(),
-                      IconButton.outlined(
-                        onPressed: _quantity > 1
-                            ? () => setState(() => _quantity--)
-                            : null,
-                        icon: const Icon(Icons.remove),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text(
-                          '$_quantity',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      IconButton.outlined(
-                        onPressed: _quantity < maxQty
-                            ? () => setState(() => _quantity++)
-                            : null,
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  CouponCheckoutCard(
-                    productType: 'tour',
-                    subtotal: subtotal,
-                    useCoupon: _useCoupon,
-                    onChanged: (val) => setState(() => _useCoupon = val),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal Tagihan:'),
-                      Text(AppFormatters.rupiah(subtotal)),
-                    ],
-                  ),
-                  if (discountAmount > 0) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Potongan Kupon (${claimedCoupon!.code}):',
-                          style: const TextStyle(color: AppColors.accent),
-                        ),
-                        Text(
-                          '-${AppFormatters.rupiah(discountAmount)}',
-                          style: const TextStyle(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    DetailHeroHeaderCard(
+                      imageUrl: tour.imageUrl,
+                      fallbackIcon: Icons.map_rounded,
+                      badgeLabel: tour.duration,
+                      badgeIcon: Icons.schedule_rounded,
+                      rating: tour.reviewsAvgRating,
+                      title: tour.name,
+                      metaItems: [
+                        (Icons.badge_outlined, 'Pemandu: ${tour.guideName}'),
+                        if (tour.ownerBusiness != null)
+                          (Icons.storefront_outlined, tour.ownerBusiness!),
                       ],
+                      priceLabel: 'Harga Paket',
+                      price: tour.price,
+                      unitLabel: '/ peserta',
                     ),
-                  ],
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total Tagihan Akhir:',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                    const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DetailSectionHeader(
+                              icon: Icons.explore_outlined,
+                              title: 'Tentang Paket Tur',
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              tour.description,
+                              style: const TextStyle(
+                                height: 1.55,
+                                color: AppColors.ink,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppColors.pageBg,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(Icons.route_outlined, size: 17, color: AppColors.accent),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Rencana Perjalanan',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    tour.itinerary,
+                                    style: const TextStyle(
+                                      height: 1.6,
+                                      fontSize: 13.5,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Text(
-                        AppFormatters.rupiah(finalTotal),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                    ),
+                    const SizedBox(height: 14),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DetailSectionHeader(
+                              icon: Icons.calendar_month_outlined,
+                              title: 'Pilih Jadwal Keberangkatan',
+                            ),
+                            const SizedBox(height: 12),
+                            if (schedules.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.pageBg,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'Belum ada jadwal tur tersedia.',
+                                  style: TextStyle(color: AppColors.secondaryText),
+                                ),
+                              )
+                            else
+                              Column(
+                                children: schedules.map((sch) {
+                                  final selected = sch.id == _selectedScheduleId;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: DetailScheduleOptionCard(
+                                      selected: selected,
+                                      title: _formatDateRange(sch),
+                                      subtitle: _formatDepartureTime(sch),
+                                      remainingQuota: sch.remainingQuota,
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedScheduleId = sch.id;
+                                          _quantity = 1;
+                                        });
+                                      },
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (schedules.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const DetailSectionHeader(
+                                icon: Icons.receipt_long_outlined,
+                                title: 'Ringkasan Pemesanan',
+                              ),
+                              const SizedBox(height: 14),
+                              DetailQuantityStepperRow(
+                                label: 'Jumlah Peserta',
+                                quantity: _quantity,
+                                maxQuantity: maxQty,
+                                onDecrement: _quantity > 1
+                                    ? () => setState(() => _quantity--)
+                                    : null,
+                                onIncrement: _quantity < maxQty
+                                    ? () => setState(() => _quantity++)
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              CouponCheckoutCard(
+                                productType: 'tour',
+                                subtotal: subtotal,
+                                useCoupon: _useCoupon,
+                                onChanged: (val) => setState(() => _useCoupon = val),
+                              ),
+                              const SizedBox(height: 14),
+                              DetailPriceBreakdown(
+                                subtotal: subtotal,
+                                couponCode: applyCoupon ? claimedCoupon.code : null,
+                                discountAmount: discountAmount,
+                                finalTotal: finalTotal,
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: submitting
+                                    ? null
+                                    : () => _submitBooking(
+                                          tour,
+                                          applyCoupon ? claimedCoupon.id : null,
+                                        ),
+                                icon: const Icon(Icons.hiking_outlined),
+                                label: Text(
+                                  submitting ? 'Membuat Pesanan...' : 'Pesan Paket Tur',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 15),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: submitting
-                          ? null
-                          : () => _submitBooking(
-                                tour,
-                                applyCoupon ? claimedCoupon.id : null,
-                              ),
-                      icon: const Icon(Icons.hiking_outlined),
-                      label: Text(
-                        submitting
-                            ? 'Membuat Pesanan...'
-                            : 'Pesan Paket Tur (Status Awal PENDING)',
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+                    if (tour.reviews.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      DetailReviewsCard(reviews: tour.reviews),
+                    ],
+                  ],
+                ),
+              ),
             ),
           );
         },

@@ -21,14 +21,25 @@ class HistoryScreen extends StatelessWidget {
     }
   }
 
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'PAID':
+        return 'Dibayar';
+      case 'CANCELLED':
+        return 'Dibatalkan';
+      default:
+        return 'Menunggu';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<BookingProvider>();
     final filters = <String?, String>{
       null: 'Semua',
-      'PENDING': 'PENDING',
-      'PAID': 'PAID',
-      'CANCELLED': 'CANCELLED',
+      'PENDING': 'Menunggu',
+      'PAID': 'Dibayar',
+      'CANCELLED': 'Dibatalkan',
     };
 
     return Scaffold(
@@ -99,6 +110,7 @@ class HistoryScreen extends StatelessWidget {
                             final b = prov.bookings[idx];
                             return _HistoryCard(
                               booking: b,
+                              statusLabel: _statusLabel(b.status),
                               statusColor: _statusBg(b.status),
                             );
                           },
@@ -113,9 +125,14 @@ class HistoryScreen extends StatelessWidget {
 
 class _HistoryCard extends StatelessWidget {
   final BookingModel booking;
+  final String statusLabel;
   final Color statusColor;
 
-  const _HistoryCard({required this.booking, required this.statusColor});
+  const _HistoryCard({
+    required this.booking,
+    required this.statusLabel,
+    required this.statusColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +173,7 @@ class _HistoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      booking.status,
+                      statusLabel,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
