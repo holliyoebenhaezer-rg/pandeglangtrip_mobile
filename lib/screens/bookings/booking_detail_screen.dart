@@ -5,6 +5,7 @@ import '../../providers/booking_provider.dart';
 import '../../utils/formatters.dart';
 import '../payment/payment_screen.dart';
 import 'eticket_screen.dart';
+import '../ulasan/ulasan_wisata_page.dart';
 
 class BookingDetailScreen extends StatefulWidget {
   final BookingModel booking;
@@ -157,6 +158,47 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               ),
             ),
             const SizedBox(height: 18),
+            if (_booking.bookableType == 'destination') ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Ulasan Wisata',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Lihat kelayakan, kelola ulasan, percakapan, '
+                        'dan histori pengalaman wisata Anda.',
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    UlasanWisataPage(idPemesanan: _booking.id),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.rate_review_outlined),
+                          label: const Text('Kelola Ulasan Wisata'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             if (_booking.isPending) ...[
               FilledButton.icon(
                 onPressed: submitting

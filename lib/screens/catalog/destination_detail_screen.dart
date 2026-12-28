@@ -9,6 +9,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/coupon_checkout_card.dart';
 import '../../widgets/detail_sections.dart';
 import '../payment/payment_screen.dart';
+import '../ulasan/ulasan_publik_page.dart';
 
 class DestinationDetailScreen extends StatefulWidget {
   final int destinationId;
@@ -332,6 +333,23 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => UlasanPublikPage(
+                                idDestinasi: widget.destinationId,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.reviews_outlined),
+                        label: const Text('Lihat Semua Ulasan Wisatawan'),
+                      ),
+                    ),
                     if (dest.reviews.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       DetailReviewsCard(reviews: dest.reviews),
